@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1](https://github.com/am2222/duckdb-dggs/compare/v0.3.0...v0.3.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **dggrid:** improve cell centre precision near face edges and centres ([307d04e](https://github.com/am2222/duckdb-dggs/commit/307d04e94784488b45efaac9199074a2a431b3cf))
+* **dggrid:** reject Z3, Z7 and ZORDER indexes that name no cell ([307d04e](https://github.com/am2222/duckdb-dggs/commit/307d04e94784488b45efaac9199074a2a431b3cf))
+* **dggrid:** upgrade to DGGRID v9.41 ([307d04e](https://github.com/am2222/duckdb-dggs/commit/307d04e94784488b45efaac9199074a2a431b3cf))
+
 ## [0.3.0](https://github.com/am2222/duckdb-dggs/compare/v0.2.2...v0.3.0) (2026-11-26)
 
 
