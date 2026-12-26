@@ -62,7 +62,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: duckdb-stable-build
+    needs: [duckdb-stable-build, code-quality-check, wasm-test]
     # Run on versioned tag pushes, or on pushes to main
     if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && github.event_name == 'push')
     runs-on: ubuntu-latest
