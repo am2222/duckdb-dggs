@@ -1261,7 +1261,7 @@ digits must be 0-6
 statement error
 SELECT index_string_to_seqnum('002', 1, dggs_preset('ISEA7H'));
 ----
-no such cell
+not a valid cell
 
 # index children partition the next resolution (DGGRID 9.1 fixed Z3/ZORDER)
 query IIII
@@ -1855,3 +1855,65 @@ SELECT abs(seqnum_cell_area_km(2380::UBIGINT, 5, dggs_preset('ISEA4HL'))
 FROM range(1, 643) t(s);
 ----
 true	true
+
+# ============================================================
+# DGGRID 9.41: Z7, Z3 and ZORDER indexes are validated. Before, an index that
+# names no cell decoded to an unrelated one (or to a seqnum past the last cell).
+# ============================================================
+
+statement error
+SELECT zorder_to_seqnum(18446744073709551615::UBIGINT, 3);
+----
+ZORDER index must begin with a two-digit quad number 00 through 11
+
+statement error
+SELECT z3_to_seqnum(18446744073709551615::UBIGINT, 3, dggs_preset('ISEA3H'));
+----
+Z3 index must begin with a two-digit quad number 00 through 11
+
+# the pentagon's skipped digit
+statement error
+SELECT z7_to_seqnum(igeo7_from_string('002'), 1, dggs_preset('ISEA7H'));
+----
+not a valid cell
+
+# diamond grids have no quad 0
+statement error
+SELECT zorder_to_seqnum(0::UBIGINT, 3, dggs_preset('ISEA4D'));
+----
+quad number 01 through 10
+
+# a Z3 or Z7 index from a coarser resolution is an error ...
+statement error
+SELECT z7_to_seqnum(seqnum_to_z7(100::UBIGINT, 3, dggs_preset('ISEA7H')), 4, dggs_preset('ISEA7H'));
+----
+digits must be 0 through 6
+
+statement error
+SELECT z3_to_seqnum(seqnum_to_z3(100::UBIGINT, 3, dggs_preset('ISEA3H')), 4, dggs_preset('ISEA3H'));
+----
+digits must be 0 through 2
+
+# ... and one from a finer resolution gives the ancestor
+query III
+SELECT count(*) FILTER (z7_to_seqnum(seqnum_to_z7(s::UBIGINT, 4, p7), 3, p7) <> seqnum_index_parent(s::UBIGINT, 4, p7)),
+       count(*) FILTER (z3_to_seqnum(seqnum_to_z3(s::UBIGINT, 4, p3), 3, p3) <> seqnum_index_parent(s::UBIGINT, 4, p3)),
+       count(*) FILTER (zorder_to_seqnum(seqnum_to_zorder(s::UBIGINT, 4), 3) <> seqnum_index_parent(s::UBIGINT, 4))
+FROM range(1, 812) r(s), (SELECT dggs_preset('ISEA7H') p7, dggs_preset('ISEA3H') p3);
+----
+0	0	0
+
+# DGGRID 9.41: a point far outside the triangle is an error (was POINT EMPTY)
+statement error
+SELECT projtri_to_geo(3::UBIGINT, 5.0, 5.0, 3);
+----
+is outside triangle
+
+# DGGRID 9.41: the ISEA inverse is precise near face centres and edges, so the
+# centres of very fine cells there map back to their own cell
+query II
+SELECT count(*), count(*) FILTER (geo_to_seqnum(seqnum_to_geo(q, 26), 26) <> q)
+FROM (SELECT geo_to_seqnum(projtri_to_geo(t::UBIGINT, 0.5 + d, sqrt(3) / 6, 26), 26) q
+      FROM range(20) r(t), (VALUES (0.0), (1e-14), (1e-12), (1e-10), (1e-7)) v(d));
+----
+100	0

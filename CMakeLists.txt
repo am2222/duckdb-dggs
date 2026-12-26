@@ -49,12 +49,13 @@ add_subdirectory("${DGGRID_DIR}" "third_party/DGGRID" EXCLUDE_FROM_ALL)
 # kills the whole DuckDB process (CLI, Python kernel, server) on any input dglib
 # cannot handle. Build dglib from a copy of DgBase.cpp in which Fatal throws
 # instead, so the error surfaces as an ordinary query error. Every Fatal goes
-# through this one function, so this covers the whole library.
+# through this one function, so this covers the whole library. (DGGRID 9.41 can
+# throw by itself, but only in its R build: -DDGGRIDR also pulls in Rcpp.)
 set(DGBASE_SRC "${DGGRID_DIR}/src/lib/dglib/lib/DgBase.cpp")
 set(DGBASE_PATCHED "${CMAKE_CURRENT_BINARY_DIR}/dglib_patched/DgBase.cpp")
 file(READ "${DGBASE_SRC}" _dgbase)
 set(_fatal_old
-    "         dgcerr << \"FATAL ERROR: \" << message << std::endl;\n#ifndef DGGRIDR\n         exit(1);\n#endif"
+    "         dgcerr << \"FATAL ERROR: \" << message << std::endl;\n#ifdef DGGRIDR\n         throw DgException(message);\n#else\n         exit(1);\n#endif"
 )
 set(_fatal_new "         throw std::runtime_error(\"DGGRID: \" + message);")
 string(FIND "${_dgbase}" "${_fatal_old}" _fatal_pos)

@@ -14,6 +14,8 @@ Which index a grid has depends on its topology and aperture:
 
 Aperture-sequence grids have no hierarchical index.
 
+An index that names no cell (a bad base cell, a digit outside the aperture, or a pentagon's skipped digit) is an error for `z3_to_seqnum`, `z7_to_seqnum` and `zorder_to_seqnum`, as it already was for `quadtree_to_seqnum`. Pass the resolution the index was made at: a Z3 or Z7 index from a coarser resolution is an error, and a Z3, Z7 or ZORDER index from a finer resolution gives the cell's ancestor. A ZORDER index does not record its resolution, so a coarser one cannot be detected.
+
 ## Z-Order (Morton Code)
 
 Available for aperture 3 and aperture 4 hexagon grids, and for diamond grids (DGGRID 9.3 and later).
