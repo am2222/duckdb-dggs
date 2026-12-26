@@ -1,7 +1,7 @@
 <div align="center">
   <img src="duck_dggs_icon.svg" width="240" alt="duck_dggs"/>
   <h1>duck_dggs</h1>
-  <p>A DuckDB extension for discrete global grid systems (DGGS) powered by <a href="https://github.com/sahrk/DGGRID">DGGRID v9.31</a>.<br/>
+  <p>A DuckDB extension for discrete global grid systems (DGGS) powered by <a href="https://github.com/sahrk/DGGRID">DGGRID v9.41</a>.<br/>
   Transforms geographic coordinates to and from DGGS cell identifiers across multiple coordinate reference frames.</p>
   <p><strong><a href="https://am2222.github.io/duckdb-dggs/">Documentation</a> · <a href="CHANGELOG.md">Changelog</a></strong></p>
   <p>
@@ -10,7 +10,7 @@
     <a href="test/sql"><img src="https://img.shields.io/badge/SQL%20tests-176-brightgreen?style=flat" alt="SQL tests: 176"/></a>
     <a href="https://github.com/am2222/duckdb-dggs/releases"><img src="https://img.shields.io/github/v/release/am2222/duckdb-dggs?style=flat&label=release" alt="Release"/></a>
     <a href="https://github.com/duckdb/duckdb"><img src="https://img.shields.io/badge/DuckDB-v2.0-FFF000?style=flat" alt="DuckDB v2.0"/></a>
-    <a href="https://github.com/sahrk/DGGRID"><img src="https://img.shields.io/badge/DGGRID-v9.31-blue?style=flat" alt="DGGRID v9.31"/></a>
+    <a href="https://github.com/sahrk/DGGRID"><img src="https://img.shields.io/badge/DGGRID-v9.41-blue?style=flat" alt="DGGRID v9.41"/></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/am2222/duckdb-dggs?style=flat" alt="License"/></a>
   </p>
 </div>
@@ -34,7 +34,7 @@ SELECT geo_to_seqnum('POINT(0.0 0.0)'::GEOMETRY, 5);
 
 -- Cell ID → cell centre point
 SELECT seqnum_to_geo(2380, 5);
--- → POINT (-0.9020481122620776 1.4282740292403947e-09)
+-- → POINT (-0.9020481122620821 1.4282726074767326e-09)
 
 -- Cell ID → cell boundary polygon (requires the spatial extension)
 LOAD spatial;
@@ -60,7 +60,7 @@ SELECT seqnum_index_children(599::UBIGINT, 4);
 
 -- True area of one cell, and great-circle / WGS84 geodesic distance
 SELECT seqnum_cell_area_km(2380::UBIGINT, 5);
--- → 49815.214505404074
+-- → 49815.21450540406
 SELECT geo_distance_km('POINT(-75.7 45.4)'::GEOMETRY, 'POINT(-0.1 51.5)'::GEOMETRY);
 -- → 5364.66413006686
 SELECT geo_distance_km('POINT(-75.7 45.4)'::GEOMETRY, 'POINT(-0.1 51.5)'::GEOMETRY, 'WGS84');
@@ -235,7 +235,7 @@ STRUCT dggs_preset (name VARCHAR)
 
 #### Description
 
-Returns the `dggs_params` struct of one of DGGRID v9.31's named grids:
+Returns the `dggs_params` struct of one of DGGRID v9.41's named grids:
 `IGEO7v1` (ISEA7H on the authalic sphere), `IGEO7v2` / `IGEO7` (ISEA7H with
 WGS84 lon/lat), or `<ISEA|IVEA|FULLER><3H|4H|7H|4T|4D>` with an optional `S`
 (authalic sphere) or `L` (WGS84) suffix. Case-insensitive; a trailing `Z` or
@@ -548,7 +548,7 @@ SELECT seqnum_to_geo(2380, 5);
 │               seqnum_to_geo(2380, 5)                │
 │                      geometry                       │
 ├─────────────────────────────────────────────────────┤
-│ POINT (-0.9020481122620776 1.4282740292403947e-09) │
+│ POINT (-0.9020481122620821 1.4282726074767326e-09) │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -562,7 +562,7 @@ SELECT seqnum_to_geo(2380, 5, dggs_params('ISEA', 4, 'HEXAGON', 0.0, 58.28252559
 │ seqnum_to_geo(2380, 5, dggs_params('ISEA', 4, 'HEXAGON', 0.0, 58.28252559, 11.25)) │
 │                                      geometry                                      │
 ├────────────────────────────────────────────────────────────────────────────────────┤
-│ POINT (-0.9020481122620776 1.4282740292403947e-09)                                │
+│ POINT (-0.9020481122620821 1.4282726074767326e-09)                                │
 └────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -808,7 +808,7 @@ SELECT q2di_to_geo(3, 10, 10, 5);
 │              q2di_to_geo(3, 10, 10, 5)              │
 │                      geometry                       │
 ├─────────────────────────────────────────────────────┤
-│ POINT (-0.9020481122620776 1.4282740292403947e-09) │
+│ POINT (-0.9020481122620821 1.4282726074767326e-09) │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -1167,7 +1167,7 @@ SELECT projtri_to_geo(7, 0.6875, 0.0, 5);
 │          projtri_to_geo(7, 0.6875, 0.0, 5)          │
 │                      geometry                       │
 ├─────────────────────────────────────────────────────┤
-│ POINT (-0.9020481122620759 1.4282708486857131e-09)  │
+│ POINT (-0.9020481122620806 1.4282694269220512e-09)  │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -1495,7 +1495,7 @@ SELECT seqnum_cell_area_km(2380::UBIGINT, 5) AS hexagon,
 │      hexagon       │      pentagon      │      average      │
 │       double       │       double       │      double       │
 ├────────────────────┼────────────────────┼───────────────────┤
-│ 49815.214505404074 │ 42984.471872557144 │ 49811.09587149302 │
+│  49815.21450540406 │  42984.47187255704 │ 49811.09587149302 │
 └────────────────────┴────────────────────┴───────────────────┘
 ```
 
