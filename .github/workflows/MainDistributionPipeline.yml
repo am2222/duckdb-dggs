@@ -62,7 +62,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: duckdb-stable-build
+    needs: [duckdb-stable-build, code-quality-check, wasm-test]
     # Run on versioned tag pushes, or on pushes to main
     if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && github.event_name == 'push')
     runs-on: ubuntu-latest
@@ -70,6 +70,9 @@ jobs:
       contents: write
 
     steps:
+      # For CHANGELOG.md. Must come first: checkout empties the workspace.
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: raw-artifacts
@@ -90,32 +93,48 @@ jobs:
           echo "=== release files ==="
           ls -lh dist/
 
+      # release-please has already created this release with the changelog as its
+      # text, and publishing replaces that text, so put the changelog back in.
+      - name: Write release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          {
+            awk -v heading="## [${GITHUB_REF_NAME#v}]" '
+              /^## / { found = (index($0, heading) == 1) }
+              found
+            ' CHANGELOG.md
+            echo
+            echo "Release **${GITHUB_REF_NAME}** built against **DuckDB v2.0.1**."
+            cat <<'EOF'
+
+          ## Download
+
+          Pick the binary for your platform from the assets below, then load it in DuckDB:
+
+          ```sql
+          -- start DuckDB with unsigned extensions allowed
+          -- CLI:  duckdb -unsigned
+          LOAD '/path/to/duck_dggs-<platform>.duckdb_extension';
+          ```
+
+          | Platform | File |
+          |----------|------|
+          | Linux x86-64  | `duck_dggs-linux_amd64.duckdb_extension`  |
+          | Linux arm64   | `duck_dggs-linux_arm64.duckdb_extension`  |
+          | macOS arm64   | `duck_dggs-osx_arm64.duckdb_extension`    |
+          | Windows x86-64| `duck_dggs-windows_amd64.duckdb_extension`|
+          | Windows x86-64 (MinGW) | `duck_dggs-windows_amd64_mingw.duckdb_extension` |
+          EOF
+          } > release-notes.md
+          cat release-notes.md
+
       - name: Publish versioned release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: "Release ${{ github.ref_name }}"
-          body: |
-            Release **${{ github.ref_name }}** built against **DuckDB v2.0.1**.
-
-            ## Download
-
-            Pick the binary for your platform from the assets below, then load it in DuckDB:
-
-            ```sql
-            -- start DuckDB with unsigned extensions allowed
-            -- CLI:  duckdb -unsigned
-            LOAD '/path/to/duck_dggs-<platform>.duckdb_extension';
-            ```
-
-            | Platform | File |
-            |----------|------|
-            | Linux x86-64  | `duck_dggs-linux_amd64.duckdb_extension`  |
-            | Linux arm64   | `duck_dggs-linux_arm64.duckdb_extension`  |
-            | macOS x86-64  | `duck_dggs-osx_amd64.duckdb_extension`    |
-            | macOS arm64   | `duck_dggs-osx_arm64.duckdb_extension`    |
-            | Windows x86-64| `duck_dggs-windows_amd64.duckdb_extension`|
+          body_path: release-notes.md
           files: dist/*.duckdb_extension
           make_latest: true
           prerelease: false
@@ -143,9 +162,9 @@ jobs:
             |----------|------|
             | Linux x86-64  | `duck_dggs-linux_amd64.duckdb_extension`  |
             | Linux arm64   | `duck_dggs-linux_arm64.duckdb_extension`  |
-            | macOS x86-64  | `duck_dggs-osx_amd64.duckdb_extension`    |
             | macOS arm64   | `duck_dggs-osx_arm64.duckdb_extension`    |
             | Windows x86-64| `duck_dggs-windows_amd64.duckdb_extension`|
+            | Windows x86-64 (MinGW) | `duck_dggs-windows_amd64_mingw.duckdb_extension` |
           files: dist/*.duckdb_extension
           make_latest: false
           prerelease: true
